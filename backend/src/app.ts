@@ -10,6 +10,14 @@ import routes from './routes/routes.js';
 
 const app = express();
 
+// Derrière un ou plusieurs reverse-proxies (ex. Apache -> nginx) : TRUST_PROXY
+// = nombre de proxies à traverser, pour que req.ip (et donc le rate limiting)
+// voie l'IP réelle du client et non celle du proxy.
+if (process.env.TRUST_PROXY) {
+    const hops = Number(process.env.TRUST_PROXY);
+    app.set('trust proxy', Number.isInteger(hops) ? hops : process.env.TRUST_PROXY);
+}
+
 // CORS : en production, restreindre aux origines explicitement autorisées
 // (CORS_ORIGINS, séparées par des virgules). L'app mobile n'envoie pas d'en-tête
 // Origin et n'est donc pas impactée ; CORS ne concerne ici que le navigateur.

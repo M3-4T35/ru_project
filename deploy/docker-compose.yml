@@ -1,0 +1,86 @@
+# Projet RU — self-host (ru.mehmetates.fr)
+# Secrets dans deploy/.env (voir docker.env.example).
+# Lancement depuis la racine du repo : docker compose -f deploy/docker-compose.yml up -d --build
+# Le dossier flutter/build/web doit avoir été construit avant (flutter build web --release).
+name: ru-project
+services:
+  mongo:
+    image: mongo:8.0
+    container_name: ru-mongo
+    restart: unless-stopped
+    environment:
+      # Contournement : MongoDB 8.0 refuse de démarrer sur les noyaux >= 6.19
+      # (SERVER-121912) ; même réglage que le conteneur mongo d'Overleaf.
+      GLIBC_TUNABLES: glibc.pthread.rseq=1
+      MONGO_INITDB_ROOT_USERNAME: ru
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+    volumes:
+      - ru-mongo:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.backend
+    image: ru-project-backend
+    container_name: ru-api
+    restart: unless-stopped
+    env_file: .env
+    environment: &backend_env
+      NODE_ENV: production
+      PORT: 5000
+      MONGO_URI: mongodb://ru:${MONGO_PASSWORD}@mongo:27017/ru_project?authSource=admin
+      API_PUBLIC_URL: https://ru.mehmetates.fr
+      CORS_ORIGINS: https://ru.mehmetates.fr
+      # Apache (hôte) -> nginx (conteneur web) -> api
+      TRUST_PROXY: "2"
+    volumes:
+      - ru-uploads:/app/uploads
+      # Liste privée de mots interdits (ignorée par git, à copier à la main)
+      - ../backend/banned-words.json:/app/banned-words.json:ro
+    depends_on:
+      mongo:
+        condition: service_healthy
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"
+
+  # Panneau AdminJS : accessible uniquement via tunnel SSH
+  #   ssh -L 5011:127.0.0.1:5011 monserveur  puis  http://localhost:5011
+  admin:
+    image: ru-project-backend
+    container_name: ru-admin
+    restart: unless-stopped
+    command: ["node", "adminServer.js"]
+    env_file: .env
+    environment:
+      <<: *backend_env
+      ADMIN_PORT: 5001
+    volumes:
+      - ru-uploads:/app/uploads
+    ports:
+      - "127.0.0.1:5011:5001"
+    depends_on:
+      api:
+        condition: service_started
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"
+
+  web:
+    image: nginx:1.27-alpine
+    container_name: ru-web
+    restart: unless-stopped
+    volumes:
+      - ../flutter/build/web:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:5010:80"
+    depends_on:
+      - api
+
+volumes:
+  ru-mongo:
+  ru-uploads:
