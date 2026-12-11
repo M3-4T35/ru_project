@@ -40,6 +40,9 @@ class ChatUi extends StatefulWidget {
 class ChatUiState extends State<ChatUi> {
   final _uuid = const Uuid();
   List<types.Message> _messages = [];
+  // Distinct de « aucun message » : une conversation vide doit afficher
+  // le chat (et son champ de saisie), pas un chargement infini.
+  bool _isLoading = true;
   late final SocketService socketService;
   late final ChatConnection chatConnection;
   late final ApiClient apiClient;
@@ -101,16 +104,18 @@ class ChatUiState extends State<ChatUi> {
         });
       case MessageDeleted(:final messageId):
         setState(() {
-          final index = _messages.indexWhere((m) => m.id == messageId);
-          if (index != -1) {
-            final toRemove = chatController.messages[index];
-            chatController.removeMessage(toRemove);
-            _messages.removeAt(index);
+          _messages.removeWhere((m) => m.id == messageId);
+          // Recherche par id : l'ordre du contrôleur n'est pas celui de _messages
+          for (final m in chatController.messages
+              .where((m) => m.id == messageId)
+              .toList()) {
+            chatController.removeMessage(m);
           }
         });
       case AllMessagesDeleted():
         setState(() {
           _messages.clear();
+          chatController.setMessages([]);
         });
       case MessageNotified():
         // Géré par NotificationProvider ; la room ouverte affiche déjà le
@@ -120,11 +125,17 @@ class ChatUiState extends State<ChatUi> {
   }
 
   Future<void> _initializeMessages() async {
-    final messages = await setMessages();
+    List<types.Message> messages = [];
+    try {
+      messages = await setMessages();
+    } catch (e) {
+      logger.e('Error loading messages: $e');
+    }
     if (mounted) {
       setState(() {
         _messages = messages;
         chatController.insertAllMessages(_messages);
+        _isLoading = false;
       });
     }
   }
@@ -161,7 +172,7 @@ class ChatUiState extends State<ChatUi> {
 
   @override
   Widget build(BuildContext context) {
-    if (_messages.isEmpty) {
+    if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
     return ui.Chat(
