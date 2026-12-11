@@ -1,4 +1,5 @@
 import { messageChat } from '../../interfaces/messageChat.js';
+import { censorMessage } from '../../utils/contentFilter.js';
 import Message from '../../models/message.js';
 import Room from '../../models/room.js';
 import User from '../../models/user.js';
@@ -9,7 +10,9 @@ import { Types } from 'mongoose';
 
 const sendMessage = async (req: Request, res: Response) => {
     try {
-        const { roomName, content } = req.body as { roomName: string; content: string };
+        const { roomName, content: rawContent } = req.body as { roomName: string; content: string };
+        // Les mots interdits sont masqués (****) avant stockage et diffusion
+        const content = typeof rawContent === 'string' ? censorMessage(rawContent) : rawContent;
         const userId = req.user.id;
 
         if (!content || !roomName) {

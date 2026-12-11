@@ -53,3 +53,6 @@ backend/tsconfig.tsbuildinfo
 
 # Maquettes de brainstorming (visual companion)
 .superpowers/
+
+# Liste de mots interdits (privée)
+backend/banned-words.json

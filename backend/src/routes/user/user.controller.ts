@@ -1,4 +1,5 @@
 import User, { IUser } from '../../models/user.js';
+import { validateUsername } from '../../utils/contentFilter.js';
 import { Request, Response } from 'express';
 import logger from '../../utils/logger.js';
 import { compare } from 'bcrypt';
@@ -52,6 +53,11 @@ const updateUsername = async (req: Request, res: Response) => {
         username = username.trim();
         if (username.length < TEXT_MIN_LENGTH || username.length > TEXT_MAX_LENGTH) {
             return res.status(400).json({ error: `Invalid length for username (length must be between ${TEXT_MIN_LENGTH} and ${TEXT_MAX_LENGTH} characters)` });
+        }
+
+        const usernameCheck = validateUsername(username);
+        if (!usernameCheck.ok) {
+            return res.status(400).json({ error: usernameCheck.error });
         }
 
         const testUser = await getUserByUsername(username);

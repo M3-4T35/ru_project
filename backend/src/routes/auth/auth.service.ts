@@ -5,6 +5,7 @@ import { Types } from 'mongoose';
 import jwt from 'jsonwebtoken';
 import logger from '../../utils/logger.js';
 import { jwtAccessSecret, jwtRefreshSecret } from '../../config.js';
+import { validateUsername } from '../../utils/contentFilter.js';
 
 const USERNAME_MIN_LENGTH = 3;
 const USERNAME_MAX_LENGTH = 32;
@@ -39,6 +40,11 @@ const validateCredentials = (username: string, password: string): { valid: boole
             valid: false,
             error: `Invalid length for username (length must be between ${USERNAME_MIN_LENGTH} and ${USERNAME_MAX_LENGTH} characters)`,
         };
+    }
+
+    const usernameCheck = validateUsername(username);
+    if (!usernameCheck.ok) {
+        return { valid: false, error: usernameCheck.error };
     }
 
     if (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) {

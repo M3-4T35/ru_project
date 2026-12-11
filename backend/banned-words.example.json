@@ -1,0 +1,6 @@
+{
+  "_comment": "Copier en banned-words.json (ignoré par git) et remplir. substrings : interdits n'importe où (4+ lettres) ; words : interdits comme mot entier ; numbers : nombres interdits comme mot ou pseudo entier.",
+  "substrings": ["motinterdit"],
+  "words": ["abc"],
+  "numbers": ["000"]
+}
