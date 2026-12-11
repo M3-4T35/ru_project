@@ -240,6 +240,4 @@ async function getUserRooms(userId: Types.ObjectId) {
 
 // isUserOnline
 // emitToUser
-// initGlobalRoom
-
 export { deleteAllMessagesFromRoom, deleteMessageFromRoom, getMessagesByRoomId, getConversationsSummary, notifyNewMessage, sendMessageToRoom, setupSocketApplicationEvents, initGlobalRoom, createRoom, getUserRooms };

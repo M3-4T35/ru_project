@@ -1,7 +1,7 @@
 import app, { setupRoutes } from './app.js';
 import { connect } from 'mongoose';
 import logger from './utils/logger.js';
-import { setupSocketApplicationEvents } from './routes/socket/socket.service.js';
+import { initGlobalRoom, setupSocketApplicationEvents } from './routes/socket/socket.service.js';
 import { socketHandler } from './utils/socket.js';
 import { syncRestaurantsFromCrous } from './routes/ru/ru.service.js';
 import swaggerSetup from './modules/swagger.js';
@@ -31,6 +31,12 @@ setupRoutes(app);
 connect(mongoUri)
     .then(async () => {
         logger.info('MongoDB Connected');
+        // Le salon de chat "Global" doit exister (base neuve : on le crée)
+        try {
+            await initGlobalRoom();
+        } catch (err) {
+            logger.error(`Création du salon Global impossible : ${err instanceof Error ? err.message : err}`);
+        }
         // Synchronise le catalogue des restaurants depuis le flux CROUS
         // (upsert par id officiel, non bloquant si le flux est injoignable).
         try {
