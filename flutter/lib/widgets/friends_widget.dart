@@ -229,9 +229,20 @@ class _FriendsListSheetState extends State<FriendsListSheet> {
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text('HAHAHAH TA PAS DAMIS'),
+                              Icon(Icons.group_add_outlined,
+                                  size: 64, color: Colors.grey),
                               SizedBox(height: 16),
-                              Image.asset('assets/images/haha.webp'),
+                              Text(
+                                "Tu n'as pas encore d'amis",
+                                style: TextStyle(
+                                    fontSize: 18, fontWeight: FontWeight.w600),
+                                textAlign: TextAlign.center,
+                              ),
+                              SizedBox(height: 8),
+                              Text(
+                                'Recherche un pseudo pour envoyer ta première demande !',
+                                textAlign: TextAlign.center,
+                              ),
                             ],
                           )),
                     )

@@ -74,10 +74,6 @@ class _DebugWidgetState extends State<DebugWidget> {
                     onPressed: refreshTokent,
                     child: Text('rafraichir le token')),
                 SizedBox(height: 16),
-                Image.asset(
-                  "assets/images/jm.jpg",
-                ),
-                SizedBox(height: 16),
                 Column(
                   children: [
                     Text(
