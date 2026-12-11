@@ -150,12 +150,11 @@ finish the installation of flutter and dart plugins.
 
 #### local installation
 
-in flutter/lib/config.dart, configure the backend url:
+In debug mode the app talks to `http://localhost:5000`. Release builds use
+`https://ru.mehmetates.fr` by default; override it at build time:
 
-```dart
-    class config {
-    static const String apiUrl = "http://localhost:5000/api";
-}
+```bash
+flutter build web --release --dart-define=SERVER_URL=https://your-domain.example
 ```
 
 ## Running the project
@@ -165,7 +164,7 @@ in flutter/lib/config.dart, configure the backend url:
 To run the backend, follow the instructions in the backend directory:
 ```bash
 cd backend
-npx tsx watch src/app.ts # watch allows you to restart the server when you save a file
+npx tsx watch src/server.ts # watch allows you to restart the server when you save a file
 ```
 
 ### Frontend
@@ -182,6 +181,45 @@ flutter run
 
 
 
+
+## Deployment (Docker)
+
+Everything needed to self-host lives in `deploy/`: the backend (API + AdminJS),
+a dedicated MongoDB, and an nginx container serving the Flutter web build and
+proxying `/api` and `/socket.io` to the backend. Only local ports are exposed:
+`127.0.0.1:5010` (site) and `127.0.0.1:5011` (admin panel).
+
+```bash
+cd flutter && flutter build web --release && cd ..   # build the web app first
+cp deploy/docker.env.example deploy/.env             # then fill in the secrets
+cp backend/banned-words.example.json backend/banned-words.json   # then fill in the list
+chmod 600 deploy/.env
+docker compose -f deploy/docker-compose.yml up -d --build
+```
+
+- `deploy/.env`: `MONGO_PASSWORD`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`
+  (generate with `openssl rand -hex 32`) and `GINKO_API_KEY`.
+- `backend/banned-words.json` is private (git-ignored) and mounted into the API
+  container: banned terms are rejected in usernames and masked (`****`) in chat
+  messages. Without it only the username format is checked.
+- Behind a reverse proxy, point it at `127.0.0.1:5010` with WebSocket support.
+  Apache example (then `certbot --apache` for HTTPS):
+
+```apache
+<VirtualHost *:80>
+    ServerName ru.example.fr
+    ProxyPreserveHost On
+    ProxyPass / http://127.0.0.1:5010/ upgrade=websocket
+    ProxyPassReverse / http://127.0.0.1:5010/
+</VirtualHost>
+```
+
+- Admin panel, through an SSH tunnel only:
+  `ssh -L 5011:127.0.0.1:5011 your-server`, then open `http://localhost:5011`
+  (log in with the username of an account whose role is `admin`).
+- After changing `deploy/nginx.conf`, run `docker restart ru-web`.
+
+---
 
 This project is a starting point for a Flutter application.
 

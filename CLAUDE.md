@@ -25,7 +25,7 @@ flutter build apk              # Build Android APK
 ```
 
 ### Environment
-Backend requires `.env` in `backend/` with: `MONGO_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `GINKO_API_KEY`, `NODE_ENV`.
+Backend requires `.env` in `backend/` with: `MONGO_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `GINKO_API_KEY`, `NODE_ENV`. Optional: `TRUST_PROXY` (number of reverse proxies), `BANNED_WORDS_FILE` (defaults to `backend/banned-words.json`, git-ignored; format in `banned-words.example.json`).
 
 ## Architecture
 
@@ -46,7 +46,7 @@ Backend requires `.env` in `backend/` with: `MONGO_URI`, `JWT_ACCESS_SECRET`, `J
 - **Services** (`services/`): `api_client.dart` wraps Dio with JWT interceptor (auto-refresh on 401/403, retries once, logs out on `/auth/token` failure). Domain services: auth, user, friend, restaurant, socket, ginko, feedback. All share the one Dio instance from `ApiClient`.
 - **Token storage**: `flutter_secure_storage` for encrypted token persistence.
 - **Widgets** (`widgets/`): `tab_bar_widget.dart` is the main authenticated view with 7 tabs: Map, Menu, Friends, Chat, Profile, Bus, Debug. Auth screens in `welcome/`.
-- **Config** (`config.dart`): Switches API URLs based on `kReleaseMode` (production vs development).
+- **Config** (`config.dart`): Switches API URLs based on `kReleaseMode`. Release builds use `SERVER_URL` (`--dart-define`, default `https://ru.mehmetates.fr`); debug uses `http://localhost:5000`.
 - **Localization**: French (FR) — Material & Cupertino delegates.
 - **Font**: Marianne (custom).
 
@@ -85,9 +85,9 @@ Each feature maps to a Flutter tab/screen and a backend route domain.
 3. Token refresh: Dio interceptor catches 401 → calls refresh endpoint → retries original request → on failure, logs out user
 
 ## Testing
-- Backend tests: Jest + ts-jest, 15 `.spec.ts` files (colocated with routes + `src/tests/`). ESM module support configured in `jest.config.js`. As of 2026-05-29: **158 tests pass across 15 suites**, and `tsc --noEmit` is clean. Tests use `mongodb-memory-server` + `supertest`.
+- Backend tests: Jest + ts-jest, `.spec.ts` files colocated with routes + `src/tests/`. ESM module support configured in `jest.config.js`. As of 2026-12-11: **221 tests pass across 23 suites**, and `tsc --noEmit` is clean. Tests use `mongodb-memory-server` + `supertest`.
 - No Flutter tests currently configured.
-- CI/CD : `.github/workflows/ci-cd.yml` — à chaque push `main` : tests Jest + build backend, analyse Flutter + builds APK/web, puis déploiement par **artefacts** (rsync du JS compilé + bundle web vers le serveur ; aucun build ni git sur le serveur, `npm ci --omit=dev` + `pm2 restart` seulement). Web servi sur `ru.leomaugeri.fr`, API derrière `api.ru.leomaugeri.fr`. Secret unique requis : `SSH_PRIVATE_KEY` (constant serveur en dur dans le workflow).
+- Déploiement : Docker Compose dans `deploy/` (backend API + AdminJS, MongoDB dédié, nginx pour le build web). Servi sur `ru.mehmetates.fr` derrière Apache ; voir la section Deployment du README. Pas de CI/CD (GitHub Actions désactivé).
 - Lint: backend `eslint` (flat config, TS + stylistic), Flutter `flutter analyze` (flutter_lints). Coverage and lint debt are tracked in `AUDIT.md`.
 
 ## Key Conventions
