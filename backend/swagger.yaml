@@ -362,6 +362,25 @@ paths:
               schema:
                 $ref: "#/components/schemas/errorResponse"
   ## ru
+  /ginko/arrets:
+    get:
+      tags: [ginko]
+      summary: Liste des arrêts Ginko (Besançon)
+      description: Noms uniques triés, utilisables comme paramètre `lieu` de /ginko/info. Mis en cache 24 h.
+      responses:
+        '200':
+          description: Liste des arrêts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  arrets:
+                    type: array
+                    items: { type: string }
+                    example: ['4 Vents', 'Brulard', 'Crous Université']
+        '500':
+          description: API Ginko indisponible
   /ru:
     get:
       tags: [ru]

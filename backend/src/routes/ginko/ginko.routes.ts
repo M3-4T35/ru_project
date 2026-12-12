@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { getSchedules } from './ginko.controller.js';
+import { getArrets, getSchedules } from './ginko.controller.js';
 
 const router = Router();
 const publicGinkoLimiter = rateLimit({
@@ -11,5 +11,6 @@ const publicGinkoLimiter = rateLimit({
 });
 
 router.get('/info', publicGinkoLimiter, getSchedules);
+router.get('/arrets', publicGinkoLimiter, getArrets);
 
 export default router;

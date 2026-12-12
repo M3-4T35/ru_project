@@ -80,4 +80,24 @@ const transformResponse = (nomExact: string, listeTemps: TempsInfo[]) => {
     return result;
 };
 
-export { getTempsLieu };
+/**
+ * Noms des arrêts du réseau Ginko (Besançon), sans doublons et triés.
+ * Le flux liste un arrêt physique par sens de circulation : on dédoublonne
+ * par nom, qui est ce qu'attend getTempsLieu.
+ */
+const getNomsArrets = async (): Promise<string[]> => {
+    const response: AxiosResponse = await axios.post(apiUrl + '/DR/getArrets.do', null, {
+        params: { apiKey },
+        timeout: 15000,
+    });
+    if (response.status !== 200 || response.data?.ok === false || !Array.isArray(response.data?.objets)) {
+        throw new Error(`Liste des arrêts Ginko indisponible : ${response.data?.msg ?? response.status}`);
+    }
+    const noms = new Set<string>();
+    for (const arret of response.data.objets as Array<{ nom?: unknown }>) {
+        if (typeof arret.nom === 'string' && arret.nom.trim()) noms.add(arret.nom.trim());
+    }
+    return [...noms].sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' }));
+};
+
+export { getTempsLieu, getNomsArrets };
