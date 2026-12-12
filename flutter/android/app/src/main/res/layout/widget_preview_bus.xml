@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aperçu affiché dans la liste des widgets d'Android (données d'exemple) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_background" android:orientation="vertical" android:padding="12dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+        <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_marginEnd="8dp" android:importantForAccessibility="no" android:src="@drawable/ic_widget_bus" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:text="Crous Université" android:textColor="@color/widget_text" android:textSize="15sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:text="Prochains passages" android:textColor="@color/widget_text_muted" android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:orientation="vertical">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="L3 → Pôle Temis" android:textColor="@color/widget_text" android:textSize="13sp" android:textStyle="bold" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingStart="8dp" android:text="12:04   12:24" android:textColor="@color/widget_text" android:textSize="13sp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="7 → Hauts du Chazal" android:textColor="@color/widget_text" android:textSize="13sp" android:textStyle="bold" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingStart="8dp" android:text="12:10   12:40" android:textColor="@color/widget_text" android:textSize="13sp" />
+    </LinearLayout>
+</LinearLayout>

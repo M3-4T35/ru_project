@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:ru_project/models/restaurant.dart';
 import 'package:ru_project/models/sector.dart';
+import 'package:ru_project/services/home_widget_sync.dart';
 import 'package:ru_project/services/logger.dart';
 import 'package:ru_project/services/restaurant_service.dart';
 
@@ -22,6 +23,8 @@ class RestaurantProvider extends ChangeNotifier {
     if (_restaurant == null) {
       throw Exception("Restaurant not found");
     }
+    // Le widget « Menu du RU » suit le restaurant choisi dans l'app
+    HomeWidgetSync.setRestaurant(_restaurant!.restaurantId, _restaurant!.name);
     _restaurant!.sectors =
         await restaurantService.getRestaurantsSectors(idResto: restaurantId);
     // Restore my personal occupancy flag after reload

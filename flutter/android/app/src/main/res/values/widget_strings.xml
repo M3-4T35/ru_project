@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_widget_label">Menu du RU</string>
+    <string name="menu_widget_description">Le prochain menu de votre RU, toutes sections comprises</string>
+    <string name="bus_widget_label">Bus Ginko</string>
+    <string name="bus_widget_description">Prochains passages à l\'arrêt de votre choix</string>
+</resources>

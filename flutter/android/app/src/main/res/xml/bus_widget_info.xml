@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Redimensionnable librement : d'une seule case à tout l'écran -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/bus_widget_description"
+    android:initialLayout="@layout/widget_menu"
+    android:previewLayout="@layout/widget_preview_bus"
+    android:minWidth="110dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="40dp"
+    android:minResizeHeight="40dp"
+    android:targetCellWidth="3"
+    android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen"
+    android:configure="fr.pleasejustdoit.ru_project.widget.BusWidgetConfigureActivity"
+    android:widgetFeatures="reconfigurable"
+    />
