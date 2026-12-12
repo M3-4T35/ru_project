@@ -21,7 +21,7 @@ npm run test:e2e               # E2E tests
 ```bash
 flutter pub get                # Install dependencies
 flutter run                    # Run app (VS Code launch recommended)
-flutter build apk              # Build Android APK
+flutter build apk              # Build Android APK (release signing: see README « Android release »; app id fr.mehmetates.moncampus)
 ```
 
 ### Environment
@@ -54,7 +54,7 @@ Backend requires `.env` in `backend/` with: `MONGO_URI`, `JWT_ACCESS_SECRET`, `J
 
 Each feature maps to a Flutter tab/screen and a backend route domain.
 
-- **Auth & account** (`welcome/`, `auth/`): register / login / logout, JWT access (1h) + refresh (7d) tokens, token refresh, account deletion (also deletes the avatar file). Passwords bcrypt-hashed (salt 10) via a Mongoose `pre('save')` hook; credentials validated 3–32 chars.
+- **Auth & account** (`welcome/`, `auth/`): register / login / logout (bad credentials → 401 with the same message whether or not the user exists; anti-brute-force: 10 attempts / 15 min per IP + 10 failures / 15 min per account, `utils/loginAttempts.ts`, then 429), JWT access (1h) + refresh (7d) tokens, token refresh, account deletion (also deletes the avatar file). Passwords bcrypt-hashed (salt 10) via a Mongoose `pre('save')` hook; credentials validated 3–32 chars.
 - **Restaurant menus** (Menu tab, `ru/`): pulls the live CROUS BFC feed (`webservices-v2.crous-mobile.fr:8080/feed/bfc/externe/`) — `resto.xml` for the catalog, `menu.xml` for the meals — parses it (`xml2js`) and serves only today-and-later menus. Menus are **per restaurant**: `GET /api/ru/menus?restaurantId=rXXX` (CROUS id, default `r135`). Caching: each restaurant's menus live **1 day** in `node-cache`; the shared raw feed is re-fetched at most hourly. If the feed is unreachable, falls back to the local `menus.xml` fixture.
 - **Restaurant catalog & selection**: the catalog lives in Mongo and is refreshed from `resto.xml` only when stale (**≥ 3 months**, based on `updatedAt`; forced sync: `POST /api/ru/restaurants/sync`, auth). Startup calls `syncRestaurantsFromCrous()` (skips if fresh). All ~46 CROUS restaurants are upserted keyed by their official `restaurantId` (unique index; extra fields `type`/`zone`). `GET /api/ru/restaurants` exposes them (public). Users pick a RU in a searchable list at registration / guest onboarding / settings; register and `PUT /users/update-restaurant` accept **both** the CROUS id (`r135`) and a Mongo ObjectId. `/me` returns the CROUS id as `restaurantId`. The Menu tab follows the selected RU (listener on `RestaurantProvider`).
 - **Interactive floor map & sector "check-in"** (Map tab, `sector/` + `ru/`): a restaurant has numbered **sectors** (auto-incremented `sectorId` per restaurant via `mongoose-sequence`). A user "sits" in a sector for a chosen duration (`SectorSession` with `expiresAt` TTL) and can see which **friends** are currently in each sector. Sessions auto-expire. Backend exposes friends-only and all-users variants of sector occupancy.
@@ -86,7 +86,7 @@ Each feature maps to a Flutter tab/screen and a backend route domain.
 3. Token refresh: Dio interceptor catches 401 → calls refresh endpoint → retries original request → on failure, logs out user
 
 ## Testing
-- Backend tests: Jest + ts-jest, `.spec.ts` files colocated with routes + `src/tests/`. ESM module support configured in `jest.config.js`. As of 2026-12-12: **229 tests pass across 25 suites**, and `tsc --noEmit` is clean. Tests use `mongodb-memory-server` + `supertest`.
+- Backend tests: Jest + ts-jest, `.spec.ts` files colocated with routes + `src/tests/`. ESM module support configured in `jest.config.js`. As of 2026-12-12: **234 tests pass across 26 suites**, and `tsc --noEmit` is clean. Tests use `mongodb-memory-server` + `supertest`.
 - Flutter tests in `flutter/test/` (`flutter test`); `main_scaffold_test.dart` fails (missing `NotificationProvider` in its setup, pre-existing).
 - Déploiement : Docker Compose dans `deploy/` (backend API + AdminJS, MongoDB dédié, nginx pour le build web). Servi sur `ru.mehmetates.fr` derrière Apache ; voir la section Deployment du README. Pas de CI/CD (GitHub Actions désactivé).
 - Lint: backend `eslint` (flat config, TS + stylistic), Flutter `flutter analyze` (flutter_lints). Coverage and lint debt are tracked in `AUDIT.md`.

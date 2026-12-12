@@ -235,3 +235,31 @@ A few resources to get you started if this is your first Flutter project:
 For help getting started with Flutter development, view the
 [online documentation](https://docs.flutter.dev/), which offers tutorials,
 samples, guidance on mobile development, and a full API reference.
+
+## Android release (APK)
+
+L'APK est publié dans les [Releases GitHub](https://github.com/M3-4T35/ru_project/releases)
+(identifiant `fr.mehmetates.moncampus`).
+
+Signature : la clé de release n'est **pas** dans le repo. `flutter/android/key.properties`
+(git-ignoré) pointe vers le keystore :
+
+```properties
+storePassword=...
+keyPassword=...
+keyAlias=moncampus
+storeFile=/chemin/absolu/vers/moncampus-release.jks
+```
+
+Sans ce fichier, le build release est signé avec la clé de debug : il s'installe, mais ne
+peut pas mettre à jour une version publiée. **Le keystore et son mot de passe doivent être
+sauvegardés** : sans eux, aucune mise à jour n'est possible pour les utilisateurs.
+
+```bash
+cd flutter
+flutter build apk --release                    # APK universel
+flutter build apk --release --split-per-abi    # un APK par architecture (plus léger)
+```
+
+Avant une nouvelle release, incrémenter `version:` dans `pubspec.yaml` (le nombre après
+`+` doit augmenter à chaque release, sinon Android refuse la mise à jour).
