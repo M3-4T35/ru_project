@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import User from '../../models/user.js';
 import logger from '../../utils/logger.js';
 import { validateCredentials, validateLoginFields, generateTokens, authenticate, generateAccessToken } from './auth.service.js';
+import { lockedFor, recordFailure, recordSuccess } from '../../utils/loginAttempts.js';
 import { findRestaurantByAnyId } from '../ru/ru.service.js';
 import jwt from 'jsonwebtoken';
 import RefreshToken from '../../models/refreshToken.js';
@@ -69,8 +70,30 @@ const loginUser = async (req: Request, res: Response) => {
             return res.status(400).json({ error: validation.error });
         }
 
-        // Authentifier l'utilisateur
-        const user = await authenticate(username, password);
+        // Compte temporairement bloqué après trop d'échecs (anti-brute-force)
+        const retryAfter = lockedFor(username);
+        if (retryAfter > 0) {
+            res.setHeader('Retry-After', String(retryAfter));
+            return res.status(429).json({
+                error: { message: 'Trop de tentatives sur ce compte, réessayez plus tard.', field: 'password' },
+            });
+        }
+
+        // Authentifier l'utilisateur. Même réponse que le compte existe ou non
+        // (pas d'énumération des noms d'utilisateur).
+        let user;
+        try {
+            user = await authenticate(username, password);
+        } catch (err) {
+            if (err instanceof Error && (err.message === 'User not found' || err.message === 'Invalid credentials')) {
+                recordFailure(username);
+                return res.status(401).json({
+                    error: { message: 'Nom d\'utilisateur ou mot de passe incorrect.', field: 'password' },
+                });
+            }
+            throw err;
+        }
+        recordSuccess(username);
 
         // Générer les tokens
         const tokens = await generateTokens(user._id);

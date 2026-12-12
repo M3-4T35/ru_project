@@ -47,14 +47,20 @@ class AuthService {
         };
       }
       throw Exception('Failed to login: ${response.data['error']['message']}');
+    } on DioException catch (e) {
+      // 400 (champ manquant), 401 (identifiants), 429 (trop de tentatives)
+      final error = loginErrorFrom(e.response?.statusCode, e.response?.data);
+      if (error != null) return error;
+      logger.e('Failed to login: $e');
+      throw Exception('Failed to login: $e');
     } catch (e) {
       logger.e('Failed to login: $e');
       throw Exception('Failed to login: $e');
     }
   }
 
-  Future<Map<String, dynamic>> register(
-      String username, String password, {String? restaurantId}) async {
+  Future<Map<String, dynamic>> register(String username, String password,
+      {String? restaurantId}) async {
     try {
       final Response response = await _dio.post('/auth/register', data: {
         'username': username,
@@ -82,6 +88,12 @@ class AuthService {
         'success': false,
         'errorField': response.data['error']['field']
       };
+    } on DioException catch (e) {
+      // 400 (nom déjà pris, champ invalide), 429 (trop de tentatives)
+      final error = loginErrorFrom(e.response?.statusCode, e.response?.data);
+      if (error != null) return error;
+      logger.e('Failed to register: $e');
+      throw Exception('Failed to register: $e');
     } catch (e) {
       logger.e('Failed to register: $e');
       throw Exception('Failed to register: $e');
@@ -122,4 +134,28 @@ class AuthService {
       return false;
     }
   }
+}
+
+/// Message d'erreur de connexion affichable, ou null si l'erreur est inattendue.
+Map<String, dynamic>? loginErrorFrom(int? statusCode, dynamic data) {
+  if (statusCode == 429) {
+    return {
+      'error': 'Trop de tentatives. Réessaie dans quelques minutes.',
+      'success': false,
+      'errorField': 'password',
+    };
+  }
+  if (statusCode == 400 || statusCode == 401) {
+    final error = data is Map ? data['error'] : null;
+    final message = error is Map ? error['message'] : error;
+    return {
+      'error': statusCode == 401
+          ? "Nom d'utilisateur ou mot de passe incorrect."
+          : (message?.toString() ?? 'Requête invalide.'),
+      'success': false,
+      'errorField':
+          error is Map && error['field'] != null ? error['field'] : 'password',
+    };
+  }
+  return null;
 }

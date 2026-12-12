@@ -75,9 +75,18 @@ const validateLoginFields = (username: string, password: string): { valid: boole
 /**
  * Authentifie un utilisateur
  */
+// Hash bcrypt (coût 10, comme les vrais) d'une valeur aléatoire jetée : ne
+// correspond à aucun mot de passe, sert seulement à égaliser les durées.
+const DUMMY_HASH = '$2b$10$BPSZuKd877qT2BtLm0vQLembcALspDuf.F2xJ3MgAbjcZwOTMSm5C';
+
 const authenticate = async (username: string, password: string) => {
     const user = await User.findOne({ username });
-    if (!user) throw new Error('User not found');
+    if (!user) {
+        // Même durée de réponse qu'un mauvais mot de passe : on ne révèle pas
+        // par le temps de réponse qu'un compte n'existe pas.
+        await bcrypt.compare(password, DUMMY_HASH);
+        throw new Error('User not found');
+    }
 
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) throw new Error('Invalid credentials');

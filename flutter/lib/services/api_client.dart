@@ -31,7 +31,13 @@ class ApiClient {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onError: (DioException e, ErrorInterceptorHandler handler) async {
-          if (e.response?.statusCode == 401 || e.response?.statusCode == 403) {
+          final isLoginOrRegister = e.requestOptions.path == '/auth/login' ||
+              e.requestOptions.path == '/auth/register';
+          // Un 401 au login = mauvais identifiants, pas un jeton expiré :
+          // on laisse l'écran de connexion afficher l'erreur.
+          if (!isLoginOrRegister &&
+              (e.response?.statusCode == 401 ||
+                  e.response?.statusCode == 403)) {
             logger.i(e.requestOptions.path);
             if (e.requestOptions.path == '/auth/token') {
               // Si la route /refreshToken échoue, déconnecter l'utilisateur
