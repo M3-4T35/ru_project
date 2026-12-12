@@ -214,6 +214,10 @@ docker compose -f deploy/docker-compose.yml up -d --build
 </VirtualHost>
 ```
 
+- First deployment only: create the 9 sectors of the RU Lumière map (r135),
+  otherwise the Map tab shows the floor plan without any clickable sector:
+  `docker exec -w /app/dist ru-api node scripts/script.js`
+  (the restaurant must already exist: it is synced from the CROUS feed at startup).
 - Admin panel, through an SSH tunnel only:
   `ssh -L 5011:127.0.0.1:5011 your-server`, then open `http://localhost:5011`
   (log in with the username of an account whose role is `admin`).
