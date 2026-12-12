@@ -21,8 +21,11 @@ ${restos}
 const dateOffset = (days: number) => new Date(Date.now() + days * 86400000).toISOString().split('T')[0];
 
 // Le controller comble les jours ouverts manquants : on retrouve une date précise
-const menuOf = (menus: Array<{ date: string } & Record<string, unknown>>, date: string) =>
-    menus.find(m => m.date === date);
+type ApiMenu = { date: string; fermeture?: string; repas?: Array<{ nom: string; sections: Array<{ titre: string; plats: unknown }> }> };
+const menuOf = (menus: ApiMenu[], date: string) => menus.find(m => m.date === date);
+// Plats d'une section du 1er repas
+const platsOf = (menu: ApiMenu | undefined, titre: string) =>
+    menu?.repas?.[0]?.sections.find(s => s.titre === titre)?.plats;
 
 const restoWithMenus = (id: string, plat: string, date1: string, date2: string) => {
     const day = () => `<![CDATA[<h2>midi</h2><h4>Entrées</h4><ul class="liste-plats"><li>${plat}</li></ul><h4>Cuisine traditionnelle</h4><ul class="liste-plats"><li>menu non communiqué</li></ul><h4>Menu végétalien</h4><ul class="liste-plats"><li>menu non communiqué</li></ul><h4>Pizza</h4><ul class="liste-plats"><li>menu non communiqué</li></ul><h4>Cuisine italienne</h4><ul class="liste-plats"><li>menu non communiqué</li></ul><h4>Grill</h4><ul class="liste-plats"><li>menu non communiqué</li></ul>]]>`;
@@ -71,8 +74,8 @@ describe('GET /api/ru/menus par restaurant', () => {
         const res = await request(app).get('/api/ru/menus?restaurantId=r501');
         expect(res.statusCode).toBe(200);
         const jour1 = menuOf(res.body.menus, d1);
-        expect(jour1?.['Entrées']).toEqual(['Salade de tomates']);
-        // 2e jour : un seul <h4> -> interprété comme une fermeture
+        expect(platsOf(jour1, 'Entrées')).toEqual(['Salade de tomates']);
+        // 2e jour : un titre sans aucune liste de plats -> fermeture
         const jour2 = menuOf(res.body.menus, d2);
         expect(jour2?.fermeture).toBe('fermeture exceptionnelle');
     });
@@ -88,12 +91,12 @@ describe('GET /api/ru/menus par restaurant', () => {
         });
         const resA = await request(app).get('/api/ru/menus?restaurantId=r601');
         expect(resA.statusCode).toBe(200);
-        expect(menuOf(resA.body.menus, d1)?.['Entrées']).toEqual(['Pizza royale']);
+        expect(platsOf(menuOf(resA.body.menus, d1), 'Entrées')).toEqual(['Pizza royale']);
 
         const callsAfterFirst = mockedAxios.get.mock.calls.length;
         const resB = await request(app).get('/api/ru/menus?restaurantId=r602');
         expect(resB.statusCode).toBe(200);
-        expect(menuOf(resB.body.menus, d1)?.['Entrées']).toEqual(['Quiche lorraine']);
+        expect(platsOf(menuOf(resB.body.menus, d1), 'Entrées')).toEqual(['Quiche lorraine']);
         // Le flux complet est partagé : pas de 2e appel pour l'autre resto
         expect(mockedAxios.get.mock.calls.length).toBe(callsAfterFirst);
     });
@@ -152,5 +155,40 @@ describe('GET /api/ru/menus par restaurant', () => {
 
     it('l\'id par défaut reste RU Lumière (' + ru_lumiere_id + ')', async () => {
         expect(ru_lumiere_id).toBe('r135');
+    });
+});
+
+describe('GET /api/ru/menus : sections uniques et fermetures', () => {
+    beforeAll(async () => {
+        logger.info = jest.fn();
+        logger.error = jest.fn();
+        logger.warn = jest.fn();
+    });
+
+    beforeEach(() => {
+        mockedAxios.get.mockReset();
+        menuCache.flushAll();
+    });
+
+    it('une seule section AVEC des plats n\'est pas une fermeture (cas r343)', async () => {
+        const d1 = dateOffset(5);
+        mockedAxios.get.mockResolvedValue({
+            status: 200,
+            data: menuXml(`<resto id="r343"><menu date="${d1}"><![CDATA[<h2>midi</h2><h4>LES FORMULES</h4><ul class="liste-plats"><li>Formule étudiante</li></ul>]]></menu></resto>`),
+        });
+        const res = await request(app).get('/api/ru/menus?restaurantId=r343');
+        const jour = menuOf(res.body.menus, d1);
+        expect(jour?.fermeture).toBeUndefined();
+        expect(platsOf(jour, 'LES FORMULES')).toEqual(['Formule étudiante']);
+    });
+
+    it('un titre sans plats est une fermeture (cas r1418)', async () => {
+        const d1 = dateOffset(6);
+        mockedAxios.get.mockResolvedValue({
+            status: 200,
+            data: menuXml(`<resto id="r1418"><menu date="${d1}"><![CDATA[<h2>midi</h2><h4>Structure fermée du Lundi 21 Décembre</h4>]]></menu></resto>`),
+        });
+        const res = await request(app).get('/api/ru/menus?restaurantId=r1418');
+        expect(menuOf(res.body.menus, d1)?.fermeture).toBe('Structure fermée du Lundi 21 Décembre');
     });
 });

@@ -414,47 +414,63 @@ paths:
   /ru/menus:
     get:
       tags: [ru]
-      summary: Récupérer les menus de RU
-      description: "Récupérer les repas de RU"
+      summary: Récupérer les menus d'un RU
+      description: >-
+        Menus à partir d'aujourd'hui, avec TOUTES les sections publiées par le
+        CROUS, regroupées par repas (Petit-déjeuner, Déjeuner, Dîner) dans
+        l'ordre du flux. Un jour fermé renvoie `{ date, fermeture }`.
       security:
         - bearerAuth: []
-      parameters: []
+      parameters:
+        - in: query
+          name: restaurantId
+          required: false
+          schema:
+            type: string
+            example: r135
+          description: Identifiant CROUS du restaurant (par défaut r135, RU Lumière)
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  type: object
-                  properties:
-                    "Entrées":
-                      type: array
-                      items:
-                        type: string
-                    "Cuisine traditionnelle":
-                      type: array
-                      items:
-                        type: string
-                    "Menu végétalien":
-                      type: array
-                      items:
-                        type: string
-                    "Pizza":
-                      type: array
-                      items:
-                        type: string
-                    "Cuisine italienne":
-                      type: array
-                      items:
-                        type: string
-                    "Grill":
-                      type: array
-                      items:
-                        type: string
-                    "date":
-                      type: string
+                type: object
+                properties:
+                  menus:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        date:
+                          type: string
+                          example: "2026-12-14"
+                        fermeture:
+                          type: string
+                          description: Présent uniquement si le restaurant est fermé ce jour-là
+                        repas:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              nom:
+                                type: string
+                                example: Déjeuner
+                              sections:
+                                type: array
+                                items:
+                                  type: object
+                                  properties:
+                                    titre:
+                                      type: string
+                                      example: Menu végétarien
+                                    plats:
+                                      oneOf:
+                                        - type: array
+                                          items:
+                                            type: string
+                                        - type: string
+                                          enum: ["menu non communiqué"]
 
         "401":
           description: Erreur d'authentification

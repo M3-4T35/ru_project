@@ -1,6 +1,6 @@
 import { Parser } from 'xml2js';
 import axios from 'axios';
-import { MenuResponse, MenuXml } from '../../interfaces/menu.js';
+import { MenuResponse, MenuSection, MenuXml, Plats, Repas } from '../../interfaces/menu.js';
 import { readFileSync } from 'fs';
 import Restaurant from '../../models/restaurant.js';
 import logger from '../../utils/logger.js';
@@ -51,51 +51,88 @@ function decodeJsonValues(obj: any) {
     return res;
 }
 
-// Fonction pour extraire les plats du contenu HTML
-function extractPlats(html: string, title: string): string[] | 'menu non communiqué' {
-    // RegEx pour trouver la section avec le titre donné
-    const regexTitle = new RegExp(`<h4>${title}</h4>`, 'i');
-    const regexListItems = new RegExp(`<h4>${title}</h4>\\s*<ul[^>]*>(.*?)</ul>`, 'is');
+const NON_COMMUNIQUE = 'menu non communiqué';
 
-    const titleMatch = html.match(regexTitle);
-    if (titleMatch) {
-        const listMatch = html.match(regexListItems);
-        if (listMatch && listMatch[1]) {
-            const items = listMatch[1].match(/<li>(.*?)<\/li>/gi);
-            if (items) {
-                const plats = items.map(item => item.replace(/<\/?li>/gi, '').trim()).filter(item => item !== '');
-                return plats.length === 1 && plats[0] === 'menu non communiqué' ? 'menu non communiqué' : plats;
-            }
-        }
-    }
-    return 'menu non communiqué';
+// Libellés des repas, comme sur le site du CROUS
+const REPAS_LABELS: Record<string, string> = {
+    matin: 'Petit-déjeuner',
+    midi: 'Déjeuner',
+    soir: 'Dîner',
+};
+
+/** Texte d'une balise : sans HTML, entités décodées, espaces normalisés. */
+function cleanText(html: string): string {
+    return html
+        .replace(/<[^>]*>/g, '')
+        .replace(/&nbsp;/g, ' ')
+        .replace(/&quot;/g, '"')
+        .replace(/&#0?39;|&apos;/g, '\'')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&amp;/g, '&')
+        .replace(/\s+/g, ' ')
+        .trim();
 }
 
-function extractFermeture(html: string): string | null {
-    const countH4 = (html.match(/<h4>/g) || []).length;
-    if (countH4 != 1) return null;
+function repasLabel(raw: string): string {
+    const key = cleanText(raw).toLowerCase();
+    if (REPAS_LABELS[key]) return REPAS_LABELS[key];
+    return key ? key.charAt(0).toUpperCase() + key.slice(1) : '';
+}
 
-    const start = html.indexOf('<h4>');
-    const end = html.indexOf('</h4>', start);
-    return html.substring(start + 4, end);
+/**
+ * Découpe le HTML d'un jour en repas (<h2>) puis en sections (<h4> + <ul>),
+ * en gardant TOUTES les sections publiées, dans l'ordre du flux.
+ * Exporté pour les tests.
+ */
+export function parseMenuHtml(html: string): Repas[] {
+    const repas: Repas[] = [];
+    // Contenu éventuel avant le premier <h2> : repas sans libellé
+    const blocks = html.split(/<h2[^>]*>/i);
+    blocks.forEach((block, index) => {
+        let nom = '';
+        let content = block;
+        if (index > 0) {
+            const end = block.search(/<\/h2>/i);
+            nom = repasLabel(end >= 0 ? block.slice(0, end) : '');
+            content = end >= 0 ? block.slice(end + 5) : block;
+        }
+        const sections: MenuSection[] = [];
+        const sectionRegex = /<h4[^>]*>([\s\S]*?)<\/h4>\s*(?:<ul[^>]*>([\s\S]*?)<\/ul>)?/gi;
+        for (const match of content.matchAll(sectionRegex)) {
+            const titre = cleanText(match[1]);
+            const items = [...(match[2] ?? '').matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)]
+                .map(li => cleanText(li[1]))
+                .filter(item => item !== '');
+            const plats: Plats = items.length === 0 || (items.length === 1 && items[0].toLowerCase() === NON_COMMUNIQUE)
+                ? NON_COMMUNIQUE
+                : items;
+            if (titre) sections.push({ titre, plats });
+        }
+        if (sections.length > 0) repas.push({ nom, sections });
+    });
+    return repas;
+}
+
+/**
+ * Fermeture : le CROUS publie un titre sans aucune liste de plats
+ * (ex. « Structure fermée du ... »). Un menu à une seule section AVEC des
+ * plats n'est pas une fermeture.
+ */
+function extractFermeture(html: string): string | null {
+    if (/<li[^>]*>/i.test(html)) return null;
+    const titre = html.match(/<h4[^>]*>([\s\S]*?)<\/h4>/i);
+    return titre ? cleanText(titre[1]) || 'Restaurant fermé' : 'Restaurant fermé';
 }
 
 // Fonction pour transformer un objet <menu> en objet Menu
 function transformToMenu(menu: MenuXml): MenuResponse {
-    const html = menu._;
+    const html = menu._ ?? '';
     const date = menu.$.date;
     const fermeture = extractFermeture(html);
 
     if (fermeture == null) {
-        return {
-            'Entrées': extractPlats(html, 'Entrées'),
-            'Cuisine traditionnelle': extractPlats(html, 'Cuisine traditionnelle'),
-            'Menu végétalien': extractPlats(html, 'Menu végétalien'),
-            'Pizza': extractPlats(html, 'Pizza'),
-            'Cuisine italienne': extractPlats(html, 'Cuisine italienne'),
-            'Grill': extractPlats(html, 'Grill'),
-            'date': date,
-        };
+        return { date, repas: parseMenuHtml(html) };
     }
 
     return {
