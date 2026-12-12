@@ -266,8 +266,7 @@ Avant une nouvelle release, incrémenter `version:` dans `pubspec.yaml` (le nomb
 
 ## Crédits et licence
 
-MonCampus a été réalisé à plusieurs dans le cadre de l'université de Franche-Comté,
-notamment avec **Léo Maugeri**, dont le dépôt d'origine est
+MonCampus a été réalisé à plusieurs, notamment avec **Léo Maugeri**, dont le dépôt d'origine est
 [PlsJustDoIt/ru_project](https://github.com/PlsJustDoIt/ru_project). L'historique git
 complet de ce dépôt indique qui a écrit quoi.
 
