@@ -263,3 +263,14 @@ flutter build apk --release --split-per-abi    # un APK par architecture (plus l
 
 Avant une nouvelle release, incrémenter `version:` dans `pubspec.yaml` (le nombre après
 `+` doit augmenter à chaque release, sinon Android refuse la mise à jour).
+
+## Crédits et licence
+
+MonCampus a été réalisé à plusieurs dans le cadre de l'université de Franche-Comté,
+notamment avec **Léo Maugeri**, dont le dépôt d'origine est
+[PlsJustDoIt/ru_project](https://github.com/PlsJustDoIt/ru_project). L'historique git
+complet de ce dépôt indique qui a écrit quoi.
+
+Ce dépôt **n'a pas de licence open source**. Tous les droits restent à leurs auteurs
+respectifs : le code peut être consulté, mais pas réutilisé ni redistribué sans leur
+accord.
