@@ -1,4 +1,4 @@
-package fr.pleasejustdoit.ru_project.widget
+package fr.mehmetates.moncampus.widget
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
@@ -6,7 +6,7 @@ import android.content.Intent
 import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
-import fr.pleasejustdoit.ru_project.R
+import fr.mehmetates.moncampus.R
 import org.json.JSONObject
 
 /** Une ligne de la liste d'un widget. */

@@ -1,11 +1,11 @@
-package fr.pleasejustdoit.ru_project.widget
+package fr.mehmetates.moncampus.widget
 
 import android.content.Context
 import android.content.SharedPreferences
 import android.appwidget.AppWidgetManager
 import android.view.View
 import android.widget.RemoteViews
-import fr.pleasejustdoit.ru_project.R
+import fr.mehmetates.moncampus.R
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL

@@ -1,4 +1,4 @@
-package fr.pleasejustdoit.ru_project.widget
+package fr.mehmetates.moncampus.widget
 
 import android.app.Activity
 import android.appwidget.AppWidgetManager
@@ -14,7 +14,7 @@ import android.widget.EditText
 import android.widget.ListView
 import android.widget.ProgressBar
 import android.widget.TextView
-import fr.pleasejustdoit.ru_project.R
+import fr.mehmetates.moncampus.R
 import java.text.Normalizer
 import java.util.concurrent.Executors
 

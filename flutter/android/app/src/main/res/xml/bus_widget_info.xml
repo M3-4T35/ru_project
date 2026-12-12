@@ -13,6 +13,6 @@
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="1800000"
     android:widgetCategory="home_screen"
-    android:configure="fr.pleasejustdoit.ru_project.widget.BusWidgetConfigureActivity"
+    android:configure="fr.mehmetates.moncampus.widget.BusWidgetConfigureActivity"
     android:widgetFeatures="reconfigurable"
     />

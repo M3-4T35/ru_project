@@ -1,4 +1,4 @@
-package fr.pleasejustdoit.ru_project.widget
+package fr.mehmetates.moncampus.widget
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -8,8 +8,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.RemoteViews
-import fr.pleasejustdoit.ru_project.MainActivity
-import fr.pleasejustdoit.ru_project.R
+import fr.mehmetates.moncampus.MainActivity
+import fr.mehmetates.moncampus.R
 import org.json.JSONObject
 import java.util.concurrent.Executors
 
@@ -42,7 +42,7 @@ class MenuWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
-        const val ACTION_REFRESH = "fr.pleasejustdoit.ru_project.MENU_WIDGET_REFRESH"
+        const val ACTION_REFRESH = "fr.mehmetates.moncampus.MENU_WIDGET_REFRESH"
         private val executor = Executors.newSingleThreadExecutor()
 
         /** Récupère le menu hors du thread principal puis redessine les widgets. */

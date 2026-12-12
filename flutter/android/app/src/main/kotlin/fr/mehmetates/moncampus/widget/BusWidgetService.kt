@@ -1,4 +1,4 @@
-package fr.pleasejustdoit.ru_project.widget
+package fr.mehmetates.moncampus.widget
 
 import android.appwidget.AppWidgetManager
 import android.content.Context

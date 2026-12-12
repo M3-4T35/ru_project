@@ -23,7 +23,7 @@ class HomeWidgetSync {
           'restaurantName', name.split('•').last.trim());
       await HomeWidget.updateWidget(
           qualifiedAndroidName:
-              'fr.pleasejustdoit.ru_project.widget.MenuWidgetProvider');
+              'fr.mehmetates.moncampus.widget.MenuWidgetProvider');
     } catch (e) {
       logger.w('HomeWidgetSync: mise à jour du widget impossible: $e');
     }
