@@ -60,7 +60,8 @@ Each feature maps to a Flutter tab/screen and a backend route domain.
 - **Interactive floor map & sector "check-in"** (Map tab, `sector/` + `ru/`): a restaurant has numbered **sectors** (auto-incremented `sectorId` per restaurant via `mongoose-sequence`). A user "sits" in a sector for a chosen duration (`SectorSession` with `expiresAt` TTL) and can see which **friends** are currently in each sector. Sessions auto-expire. Backend exposes friends-only and all-users variants of sector occupancy.
 - **Friend system** (Friends tab, `user/`): user search (relevance-scored: exact > prefix > substring > Levenshtein distance), send / accept / decline friend requests, remove friend. Sending a request when a reverse request already exists auto-accepts (mutual). Friendship is stored as a symmetric `friends[]` array on both users.
 - **Real-time chat** (Chat tab, `socket/`): Socket.IO with JWT auth at handshake. A persistent **Global** room (all users) plus 1-to-1 **private rooms** (deterministic name = sorted `userId_userId`). Messages persisted in Mongo (last 50 fetched). Supports send, delete-one, delete-all. Online/offline presence tracked in-memory (`SocketHandler.connectedUsers`).
-- **Bus schedules** (Bus tab, `ginko/`): queries the Ginko (Besançon transit) API for next departures at a stop, grouped by line → destination. `GET /api/ginko/info`.
+- **Bus schedules** (Bus tab, `ginko/`): queries the Ginko (Besançon transit) API for next departures at a stop, grouped by line → destination. `GET /api/ginko/info?lieu=`. The Bus tab has a searchable dropdown of every Ginko stop (`GET /api/ginko/arrets`, ~700 names, cached 24 h; accent-insensitive search); default `Crous Université`, choice saved in SharedPreferences (`bus_arret`).
+- **Android home-screen widgets** (`android/app/src/main/kotlin/.../widget/`): native `RemoteViews` widgets, freely resizable down to 1×1 (header adapts to width), light/dark. *Menu du RU*: next published menu, every meal and section, scrollable; follows the RU chosen in the app (`HomeWidgetSync` writes `restaurantId`/`restaurantName`/`serverUrl` to the `home_widget` prefs). *Bus Ginko*: next departures (as clock times) at a stop chosen per widget (picker on add, tap header to change). Both fetch the prod API themselves (app may be closed), refresh every 30 min or via ↻.
 - **Profile** (Profile tab, `user/`): update username / password / status, upload avatar (Multer → Sharp JPEG compression). Statuses: "en ligne", "au ru", "absent".
 - **Bug reporting / feedback** (bug icon, `feedback` package + `user/`): in-app `BetterFeedback` overlay lets users annotate a screenshot; submitted via `POST /api/users/send-bug-report` with app version + platform. Reports are reviewed in the AdminJS dashboard.
 - **Debug tab**: only shown in development (`Config.env == "development"`).
@@ -71,7 +72,7 @@ Each feature maps to a Flutter tab/screen and a backend route domain.
 - `ru/`: `GET /` (api doc, public), `GET /menus?restaurantId=rXXX`, `GET /restaurants` (catalogue CROUS complet, id officiel exposé), `POST /restaurants/sync` (auth, re-sync forcé), `GET /:restaurantId` (accepte ObjectId ou id CROUS), `GET /:restaurantId/info`, `GET /:restaurantId/sectors`, `GET /:restaurantId/sectors-sessions` (friends), `GET /:restaurantId/sectors-sessions/all`
 - `sectors/`: `POST /join/:sectorId` (body: `duration`), `POST /leave/:sectorId`, `GET /:sectorId/friends`
 - `socket/` (chat REST side): `POST /send-message`, `GET /messages?roomName=`, `DELETE /delete-message`, `DELETE /delete-all-messages`
-- `ginko/`: `GET /info`
+- `ginko/`: `GET /info?lieu=` (public), `GET /arrets` (public)
 - Other: `GET /api/health`, `GET /api/uploads/*` (static files), `/admin` (AdminJS), `/api-docs` (Swagger), `/test-socket`
 
 ### Socket.IO events
@@ -85,8 +86,8 @@ Each feature maps to a Flutter tab/screen and a backend route domain.
 3. Token refresh: Dio interceptor catches 401 → calls refresh endpoint → retries original request → on failure, logs out user
 
 ## Testing
-- Backend tests: Jest + ts-jest, `.spec.ts` files colocated with routes + `src/tests/`. ESM module support configured in `jest.config.js`. As of 2026-12-11: **221 tests pass across 23 suites**, and `tsc --noEmit` is clean. Tests use `mongodb-memory-server` + `supertest`.
-- No Flutter tests currently configured.
+- Backend tests: Jest + ts-jest, `.spec.ts` files colocated with routes + `src/tests/`. ESM module support configured in `jest.config.js`. As of 2026-12-12: **229 tests pass across 25 suites**, and `tsc --noEmit` is clean. Tests use `mongodb-memory-server` + `supertest`.
+- Flutter tests in `flutter/test/` (`flutter test`); `main_scaffold_test.dart` fails (missing `NotificationProvider` in its setup, pre-existing).
 - Déploiement : Docker Compose dans `deploy/` (backend API + AdminJS, MongoDB dédié, nginx pour le build web). Servi sur `ru.mehmetates.fr` derrière Apache ; voir la section Deployment du README. Pas de CI/CD (GitHub Actions désactivé).
 - Lint: backend `eslint` (flat config, TS + stylistic), Flutter `flutter analyze` (flutter_lints). Coverage and lint debt are tracked in `AUDIT.md`.
 
