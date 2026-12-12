@@ -271,6 +271,32 @@ notamment avec **Léo Maugeri**, dont le dépôt d'origine est
 [PlsJustDoIt/ru_project](https://github.com/PlsJustDoIt/ru_project). L'historique git
 complet de ce dépôt indique qui a écrit quoi.
 
+### Contribution de Mehmet Ates
+
+D'après l'historique git (septembre 2024 – décembre 2026) :
+
+- **Menus** : premier écran des menus du RU et son affichage par pages, gestion du RU
+  fermé, `MenuProvider` ; en 2026, réécriture complète pour afficher **toutes** les
+  sections publiées par le CROUS, repas par repas, comme sur le site.
+- **Comptes et profil** : routes de mise à jour du compte (nom, mot de passe, statut),
+  validation des champs, écran de profil, photo de profil (upload, cache),
+  suppression de compte, formulaires de connexion et d'inscription.
+- **Social** : recherche d'utilisateurs avec score de pertinence, demandes d'amis,
+  interface du chat.
+- **Carte du RU Lumière** : plan, modèle des secteurs, routes pour s'installer dans un
+  secteur et voir ses amis, intégration à l'administration.
+- **API** : documentation Swagger, logs (Winston, Morgan).
+- **2026** :
+  - auto-hébergement Docker sur [ru.mehmetates.fr](https://ru.mehmetates.fr) ;
+  - filtre de contenu (noms d'utilisateur, messages) ;
+  - correctifs du chat ;
+  - onglet Bus avec tous les arrêts de Besançon ;
+  - widgets Android redimensionnables (menu, bus) ;
+  - anti-brute-force à la connexion ;
+  - publication de l'APK signé.
+
+### Licence
+
 Ce dépôt **n'a pas de licence open source**. Tous les droits restent à leurs auteurs
 respectifs : le code peut être consulté, mais pas réutilisé ni redistribué sans leur
 accord.
