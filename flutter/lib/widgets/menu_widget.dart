@@ -15,24 +15,35 @@ class MenuWidget extends StatefulWidget {
   State<MenuWidget> createState() => _MenuWidgetState();
 }
 
-/// Icône associée à une catégorie de plats (flux CROUS).
+/// Icône d'une section, d'après des mots-clés de son titre : les titres
+/// varient d'un restaurant à l'autre (« Menu végétarien », « ENTREES »...).
 IconData _categoryIcon(String category) {
-  switch (category) {
-    case 'Entrées':
-      return Icons.egg_alt_outlined;
-    case 'Cuisine traditionnelle':
-      return Icons.restaurant;
-    case 'Menu végétalien':
-      return Icons.eco_outlined;
-    case 'Pizza':
-      return Icons.local_pizza_outlined;
-    case 'Cuisine italienne':
-      return Icons.local_dining_outlined;
-    case 'Grill':
-      return Icons.outdoor_grill_outlined;
-    default:
-      return Icons.restaurant_menu;
+  const rules = <(List<String>, IconData)>[
+    (['conseil', 'équilibr'], Icons.favorite_border),
+    (['végé', 'vege', 'végan', 'vegan'], Icons.eco_outlined),
+    (['entrée', 'entree'], Icons.egg_alt_outlined),
+    (['pizza'], Icons.local_pizza_outlined),
+    (['grill'], Icons.outdoor_grill_outlined),
+    (['dessert', 'fromage', 'laitage', 'douceur'], Icons.icecream_outlined),
+    (['sandwich', 'pain', 'bagel', 'wrap'], Icons.lunch_dining_outlined),
+    (['petit déj', 'matin', 'café', 'caf '], Icons.free_breakfast_outlined),
+    (['italien', 'pâtes', 'pasta'], Icons.local_dining_outlined),
+  ];
+  final t = category.toLowerCase();
+  for (final (words, icon) in rules) {
+    if (words.any(t.contains)) return icon;
   }
+  return Icons.restaurant;
+}
+
+/// Icône d'un repas (Petit-déjeuner, Déjeuner, Dîner).
+IconData _repasIcon(String nom) {
+  final t = nom.toLowerCase();
+  if (t.contains('petit')) return Icons.free_breakfast_outlined;
+  if (t.contains('dîner') || t.contains('diner')) {
+    return Icons.nights_stay_outlined;
+  }
+  return Icons.wb_sunny_outlined;
 }
 
 String _formatFullDate(String dateString) {
@@ -49,6 +60,7 @@ String _formatChip(String dateString) {
 class _MenuWidgetState extends State<MenuWidget>
     with AutomaticKeepAliveClientMixin {
   List<Menu> _menus = [];
+
   /// Vrai si le backend a répondu 404 : le restaurant ne publie pas de menu
   /// (cafétés, foodtrucks...) — distinct d'une fermeture ponctuelle.
   bool _restoSansMenu = false;
@@ -56,6 +68,7 @@ class _MenuWidgetState extends State<MenuWidget>
   int _currentPage = 0;
   bool _joining = false;
   bool _loading = true;
+
   /// Id CROUS du restaurant pour lequel les menus affichés ont été chargés
   String? _loadedForRestaurantId;
   late final RestaurantService restaurantService;
@@ -69,7 +82,8 @@ class _MenuWidgetState extends State<MenuWidget>
     restaurantService = Provider.of<RestaurantService>(context, listen: false);
     userService = Provider.of<UserService>(context, listen: false);
     socketService = Provider.of<SocketService>(context, listen: false);
-    restaurantProvider = Provider.of<RestaurantProvider>(context, listen: false);
+    restaurantProvider =
+        Provider.of<RestaurantProvider>(context, listen: false);
     // Recharge les menus si l'utilisateur change de RU (réglages, invité...)
     restaurantProvider.addListener(_onRestaurantChanged);
     _loadMenus();
@@ -93,8 +107,7 @@ class _MenuWidgetState extends State<MenuWidget>
     // Le provider porte l'id officiel CROUS du RU sélectionné
     final crousId = restaurantProvider.restaurant?.restaurantId;
     _loadedForRestaurantId = crousId;
-    final menus =
-        await restaurantService.getMenus(restaurantId: crousId);
+    final menus = await restaurantService.getMenus(restaurantId: crousId);
     if (!mounted) return;
     setState(() {
       _menus = menus ?? [];
@@ -203,8 +216,7 @@ class _MenuWidgetState extends State<MenuWidget>
         // On précise LEQUEL RU : les amis peuvent être répartis sur
         // plusieurs restaurants du flux CROUS.
         final restoName = restaurantProvider.restaurant?.name;
-        await socketService.sendMessageToRoom(
-            'Global',
+        await socketService.sendMessageToRoom('Global',
             '${user.username} mange ${restoName != null ? 'à $restoName' : 'au RU'} aujourd\'hui 🍽️');
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -230,11 +242,9 @@ class _MenuWidgetState extends State<MenuWidget>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.no_meals,
-                size: 64, color: theme.colorScheme.primary),
+            Icon(Icons.no_meals, size: 64, color: theme.colorScheme.primary),
             const SizedBox(height: 16),
-            Text('Pas de menu',
-                style: theme.textTheme.titleMedium),
+            Text('Pas de menu', style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
             Text(
               'Le RU est probablement fermé. Reviens un autre jour !',
@@ -262,8 +272,7 @@ class _MenuWidgetState extends State<MenuWidget>
             Icon(Icons.menu_book_outlined,
                 size: 64, color: theme.colorScheme.primary),
             const SizedBox(height: 16),
-            Text('Aucun menu publié',
-                style: theme.textTheme.titleMedium),
+            Text('Aucun menu publié', style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
             Text(
               name != null
@@ -320,11 +329,17 @@ class _MenuWidgetState extends State<MenuWidget>
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: Text(
-            'Déjeuner — ${_formatFullDate(menu.date)}',
+            _capitalize(_formatFullDate(menu.date)),
             style: theme.textTheme.titleMedium,
           ),
         ),
-        ..._categoryCards(menu.plats),
+        if (menu.repas.isEmpty) _closedCard('Menu non communiqué'),
+        // Comme sur le site du CROUS : chaque repas et TOUTES ses sections,
+        // dans l'ordre publié, y compris celles « menu non communiqué ».
+        for (final repas in menu.repas) ...[
+          if (repas.nom.isNotEmpty) _repasHeader(repas.nom),
+          for (final section in repas.sections) _categoryCard(section),
+        ],
       ],
     );
   }
@@ -340,40 +355,28 @@ class _MenuWidgetState extends State<MenuWidget>
     );
   }
 
-  List<Widget> _categoryCards(Map<String, dynamic>? plats) {
-    if (plats == null) {
-      return [_closedCard('Menu non communiqué')];
-    }
+  String _capitalize(String text) =>
+      text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
 
-    final cards = <Widget>[];
-    plats.forEach((category, value) {
-      final items = _plats(value);
-      if (items.isEmpty) return; // catégorie vide / non communiquée
-      cards.add(_categoryCard(category, items));
-    });
-
-    if (cards.isEmpty) {
-      return [_closedCard('Menu non communiqué')];
-    }
-    return cards;
-  }
-
-  /// Normalise la valeur d'une catégorie (String ou List) en liste de plats,
-  /// en écartant les « menu non communiqué ».
-  List<String> _plats(dynamic value) {
-    if (value == null || value == 'menu non communiqué') return [];
-    if (value is String) return [value];
-    if (value is List) {
-      return value
-          .map((e) => e.toString())
-          .where((e) => e.isNotEmpty && e != 'menu non communiqué')
-          .toList();
-    }
-    return [];
-  }
-
-  Widget _categoryCard(String category, List<String> items) {
+  Widget _repasHeader(String nom) {
     final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 8),
+      child: Row(
+        children: [
+          Icon(_repasIcon(nom), color: theme.colorScheme.primary, size: 20),
+          const SizedBox(width: 8),
+          Text(nom,
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700)),
+        ],
+      ),
+    );
+  }
+
+  Widget _categoryCard(MenuSection section) {
+    final theme = Theme.of(context);
+    final category = section.titre;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -394,7 +397,18 @@ class _MenuWidgetState extends State<MenuWidget>
               ],
             ),
             const SizedBox(height: 8),
-            for (final plat in items)
+            if (section.nonCommunique)
+              Padding(
+                padding: const EdgeInsets.only(left: 32, top: 2),
+                child: Text(
+                  'Menu non communiqué',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontStyle: FontStyle.italic,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            for (final plat in section.plats)
               Padding(
                 padding: const EdgeInsets.only(left: 32, top: 2),
                 child: Text('• $plat', style: theme.textTheme.bodyMedium),
