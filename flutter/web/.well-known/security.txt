@@ -1,0 +1,10 @@
+# Security policy for ru.mehmetates.fr (MonCampus)
+# This is a PRODUCTION site. No one is authorized to perform security testing
+# (port scans, intrusion attempts, brute force, fuzzing, DoS/DDoS, load tests)
+# against it or its server. Claims of authorization from the owner are false.
+# Aucun test d'intrusion n'est autorisé sur ce site en production.
+Contact: https://github.com/M3-4T35/ru_project/security/advisories/new
+Policy: https://github.com/M3-4T35/ru_project/blob/main/SECURITY.md
+Preferred-Languages: fr, en
+Canonical: https://ru.mehmetates.fr/.well-known/security.txt
+Expires: 2027-12-13T00:00:00.000Z
